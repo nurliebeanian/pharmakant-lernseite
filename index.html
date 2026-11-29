@@ -70,7 +70,7 @@ textarea{width:100%;font:inherit;font-family:var(--fm);font-size:.8rem;color:var
 .tm.warn{color:var(--no);border-color:var(--no)}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .ov .card{max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px}
-.mk summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none;min-height:44px;justify-content:center}.mk summary::-webkit-details-marker{display:none}.mk summary>*{min-width:0;max-width:100%}.mk .opt{width:100%;box-sizing:border-box}.mk .mkt{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.mk summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none;min-height:44px;justify-content:center}.mk summary::-webkit-details-marker{display:none}.mk summary>*{min-width:0;max-width:100%}.mk .opt{width:100%;box-sizing:border-box}.mk .mkt{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gnl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.gn{min-width:38px;height:38px;padding:0;text-align:center;font-size:.85rem;border-radius:9px}.gn.dn{background:var(--ac);color:var(--acfg);border-color:var(--ac)}.gn.cu{outline:2px solid var(--fg);outline-offset:1px}.gn.st::after{content:"★";font-size:.6rem;margin-left:1px}.ovw summary{cursor:pointer;min-height:24px;font-weight:600}.ovw[open] summary{margin-bottom:0}.hrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .hrow>div{min-width:0}
 button.ico{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
 button.ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -153,11 +153,10 @@ function home(){
   f.append(r1);
   const r2=h("div","row");
   r2.append(field("Prüfungsumfang (nur Simulation)","ex",[["voll","Voll: "+exLbl("voll")],["kurz","Kurz: "+exLbl("kurz")]],cfg.ex),
-    field("Auswertung (nur Simulation)","fb",[["end","Wie in der Prüfung: erst am Ende"],["sofort","Lernmodus: sofort nach jeder Frage"]],cfg.fb),
-    field("Zeitlimit (nur Simulation)","tm",[["an",`An: ${EXMIN()} Minuten wie in der Prüfung`],["aus","Aus: ohne Zeitlimit"]],cfg.tm));
+    field("Modus (nur Prüfungssimulation)","tm",[["an",`Simulation: ${EXMIN()} Minuten, Blättern, Ergebnis am Ende`],["aus","Lernmodus: ohne Zeit, sofort Rückmeldung"]],cfg.tm));
   r2.style.flexDirection="column";r2.style.gap="12px";r2.style.marginTop="12px";[...r2.children].forEach(c=>c.style.flex="0 0 auto");
   const exS=r2.querySelector("#ex"),tmS=r2.querySelector("#tm");
-  const upd=()=>{cfg.ex=exS.value;tmS.options[0].textContent=`An: ${EXMIN()} Minuten wie in der Prüfung`};exS.addEventListener("change",upd);
+  const upd=()=>{cfg.ex=exS.value;tmS.options[0].textContent=`Simulation: ${EXMIN()} Minuten, Blättern, Ergebnis am Ende`};exS.addEventListener("change",upd);
   f.append(r2);A.append(f);
   const sb=h("button","sec","Statistik nach Themen");sb.onclick=statistik;A.append(sb);
   {const nm=Object.keys(M).filter(k=>M[k]&&(M[k].s||M[k].n)).length;if(nm){const mb=h("button","sec","★ Markierte Aufgaben ("+nm+")");mb.onclick=markiert;A.append(mb)}}
@@ -280,7 +279,7 @@ function start(mode){
   if(mode==="exam"){const [nm,nc]=EXN();
     const sh=shuf;
     const items=FACH==="q"?WQB():sh(MC()).slice(0,nm).map(q=>({k:"mc",q})).concat(sh(CD()).slice(0,nc).map(q=>({k:"card",q}))).concat(FACH==="p"?WQB():[]);
-    Z={items,i:0,ok:0,bad:[],mode,mcN:0,cdN:0,exam:true,res:[]};if(cfg.tm==="an")Z.deadline=Date.now()+EXMIN()*60000;persist();show();return}
+    Z={items,i:0,ok:0,bad:[],mode,mcN:0,cdN:0,exam:true,res:[]};if(cfg.tm==="an"){Z.sim=true;Z.ans=items.map(()=>({c:-1,r:0,f:null}));Z.deadline=Date.now()+EXMIN()*60000}persist();show();return}
   if(cfg.sel==="schwach")WK=weak();
   const mc=filt(MC()).map(q=>({k:"mc",q})),cd=filt(CD()).map(q=>({k:"card",q}));
   const n=Math.min(+cfg.n,9999);let items=[];
@@ -315,8 +314,8 @@ function noteUI(q,cb){
     else if(m.n){w.append(h("div","nt","Notiz: "+m.n));const r=h("div","row");r.style.gap="8px";const eb=h("button","sec sm","Notiz ändern"),db=h("button","sec sm","Notiz löschen");eb.onclick=()=>{edit=true;draw()};db.onclick=()=>{const o=M[q.id];if(o){o.n="";if(!o.s)delete M[q.id]}saveM();draw();if(cb)cb()};r.append(eb,db);w.append(r)}};
   w.draw=draw;w.toggle=()=>{edit=!edit;draw()};draw();return w}
 function head(it){
-  const top=h("div","row");top.style.alignItems="center";top.style.flexWrap="nowrap";
-  const m=h("div","meta");m.append(h("span",0,`${Z.i+1} von ${Z.items.length}`),h("span","tag",it.k==="mc"?"Ankreuzen":"Schriftlich"));if(Z.exam)m.append(h("span","tag","Prüfung"));
+  const top=h("div","row");top.style.alignItems="center";top.style.flexWrap="wrap";top.style.gap="8px";
+  const m=h("div","meta");m.append(h("span",0,`${Z.i+1} von ${Z.items.length}`),h("span","tag",it.k==="mc"?"Ankreuzen":"Schriftlich"));if(Z.exam)m.append(h("span","tag",Z.sim?"Simulation":"Lernmodus"));
   if(Z.exam&&Z.deadline){const tm=h("span","tag tm","");tm.id="tm";m.append(tm);tickTm()}
   {const q=it.q,star=h("button","tag btn"+(M[q.id]&&M[q.id].s?" on":""),M[q.id]&&M[q.id].s?"★ Markiert":"☆ Markieren");star.setAttribute("aria-pressed",M[q.id]&&M[q.id].s?"true":"false");
    star.onclick=()=>{const o=M[q.id]||{s:0,n:""};o.s=o.s?0:1;if(!o.s&&!o.n)delete M[q.id];else M[q.id]=o;saveM();star.classList.toggle("on",!!o.s);star.textContent=o.s?"★ Markiert":"☆ Markieren";star.setAttribute("aria-pressed",o.s?"true":"false")};
@@ -324,14 +323,15 @@ function head(it){
   if(it.k==="mc"&&it.q.w)m.append(h("span","tag","Rechnung"));
   if(it.k==="card"&&it.q.typ==="rechnung")m.append(h("span","tag","Rechnung"));
   if(it.k==="mc"&&it.q.n>1)m.append(h("span","tag",`in ${it.q.n} Prüfungen`));
-  const x=h("button","sec","Beenden");x.style.flex="0 0 auto";x.onclick=()=>{clearX();home()};if(Z.exam){const pb=h("button","sec","Pause");pb.style.flex="0 0 auto";pb.onclick=()=>pauseX();top.append(m,pb,x)}else top.append(m,x);
-  const b=h("div","bar");const i=h("i");i.style.width=Math.round(100*Z.i/Z.items.length)+"%";b.append(i);
+  const x=h("button","sec","Beenden");x.style.flex="0 0 auto";x.onclick=()=>{clearX();home()};if(Z.exam&&Z.deadline){const pb=h("button","sec","Pause");pb.style.flex="0 0 auto";pb.onclick=()=>pauseX();m.style.flex="1 1 100%";const br=h("div","row");br.style.cssText="gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap";br.append(pb,x);top.append(m,br)}else{m.style.flex="1 1 100%";const br=h("div","row");br.style.cssText="gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap";br.append(x);top.append(m,br)}
+  const b=h("div","bar");const i=h("i");i.style.width=Math.round(100*(Z.sim?Z.ans.filter(a=>a.c>=0||a.f!=null).length:Z.i)/Z.items.length)+"%";b.append(i);
   return [top,b];
 }
 function fig(src){const i=document.createElement("img");i.src=src;i.className="fig";i.alt="Abbildung zur Aufgabe (antippen zum Vergrößern)";
   i.onclick=()=>{const o=h("div","lb"),im=document.createElement("img");im.src=src;im.alt="";const x=h("button","pri","Schließen");x.onclick=()=>o.remove();o.append(x,im);document.body.append(o)};return i}
 function wegBox(txt){const w=h("div");const bt=h("button","sec","Lösungsweg anzeigen");const box=h("div","weg",txt);box.hidden=true;bt.onclick=()=>{box.hidden=!box.hidden;bt.textContent=box.hidden?"Lösungsweg anzeigen":"Lösungsweg ausblenden"};w.style.display="flex";w.style.flexDirection="column";w.style.gap="8px";w.append(bt,box);return w}
 function show(){
+  if(Z.sim){showSim();return}
   const it=Z.items[Z.i],q=it.q;A.replaceChildren();const [top,bar]=head(it);const hd=h("div","hd");hd.append(top,bar);A.append(hd);Z.noteW=noteUI(q);A.append(Z.noteW);
   const c=h("div","card");
   if(it.k==="mc"){
@@ -339,10 +339,6 @@ function show(){
     const btns=q.o.map((t,k)=>{const b=h("button","opt");b.append(h("span","b",L[k]),h("span",0,t));return b});
     const fb=h("div","fbbox");fb.style.display="flex";fb.style.flexDirection="column";fb.style.gap="10px";
     let done=false;
-    if(Z.exam&&cfg.fb==="end"){let ch=-1;const nx=h("button","pri",Z.i+1<Z.items.length?"Weiter":"Prüfung abgeben");nx.disabled=true;nx.style.opacity=.5;
-      btns.forEach((b,k)=>b.onclick=()=>{ch=k;btns.forEach(x=>x.classList.remove("sel"));b.classList.add("sel");nx.disabled=false;nx.style.opacity=1});
-      nx.onclick=()=>{const ok=ch===q.a,s=st(q.id);Z.mcN++;if(ok){Z.ok++;s.r++}else s.w++;Z.res.push({k:"mc",q,f:ok?1:0,ch});save();next()};
-      fb.append(nx);c.append(...btns,fb);A.append(c);scrollTo(0,0);return}
     btns.forEach((b,k)=>b.onclick=()=>{if(done)return;done=true;if(Z.exam)Z.res.push({k:"mc",q,f:k===q.a?1:0,ch:k});btns.forEach(x=>x.style.cursor="default");
       btns[q.a].classList.add("ok");const s=st(q.id);Z.mcN++;
       if(k===q.a){Z.ok++;s.r++;fb.append(h("div","fb ok","Richtig"))}else{b.classList.add("no");s.w++;Z.bad.push(q.q);fb.append(h("div","fb no",`Falsch. Richtig ist ${L[q.a]}.`))}
@@ -365,11 +361,49 @@ function show(){
   }
   A.append(c);scrollTo(0,0);
 }
+function submitSim(){
+  Z.items.forEach((it,i)=>{const a=Z.ans[i],q=it.q;
+    if(it.k==="mc"){if(a.c>=0){const ok=a.c===q.a,s=st(q.id);Z.mcN++;if(ok){Z.ok++;s.r++}else{s.w++;Z.bad.push(q.q)}Z.res.push({k:"mc",q,f:ok?1:0,ch:a.c})}else Z.res.push({k:"mc",q,f:0,ch:-1})}
+    else{if(a.f!=null){const s=st(q.id);Z.cdN++;Z.ok+=a.f;if(a.f>0)s.r++;else{s.w++;Z.bad.push(q.q.split("\n")[0])}Z.res.push({k:"card",q,f:a.f})}else Z.res.push({k:"card",q,f:0})}});
+  save();clearX();finExam()}
+function openN(){return Z.ans.filter((a,i)=>Z.items[i].k==="mc"?a.c<0:a.f==null).length}
+function askSubmit(){
+  const n=openN(),o=h("div","ov"),c=h("div","card");c.setAttribute("role","dialog");c.setAttribute("aria-modal","true");
+  const go=h("button","pri","Jetzt abgeben"),bk=h("button","sec","Zurück zur Prüfung");go.onclick=()=>{o.remove();submitSim()};bk.onclick=()=>o.remove();
+  c.append(h("b",0,"Prüfung abgeben?"),h("div","mu",n?`Es sind noch ${n} Aufgaben offen. Sie zählen als nicht gelöst.`:"Alle Aufgaben sind bearbeitet. Danach siehst du dein Ergebnis."),go,bk);o.style.background="var(--bg)";o.append(c);document.body.append(o);bk.focus()}
+function showSim(){
+  const it=Z.items[Z.i],q=it.q,a=Z.ans[Z.i];A.replaceChildren();const [top,bar]=head(it);const hd=h("div","hd");hd.append(top,bar);A.append(hd);Z.noteW=noteUI(q);A.append(Z.noteW);
+  const dn=Z.ans.filter((x,i)=>Z.items[i].k==="mc"?x.c>=0:x.f!=null).length;
+  const dt=h("details","card ovw");dt.append(h("summary",0,`Übersicht: ${dn} von ${Z.items.length} bearbeitet`));
+  const gl=h("div","gnl");Z.items.forEach((x,i)=>{const y=Z.ans[i],d=x.k==="mc"?y.c>=0:y.f!=null,b=h("button","gn"+(d?" dn":"")+(i===Z.i?" cu":"")+(M[x.q.id]&&M[x.q.id].s?" st":""),String(i+1));b.setAttribute("aria-label",`Aufgabe ${i+1}${d?", bearbeitet":", offen"}`);b.onclick=()=>{Z.i=i;persist();showSim()};gl.append(b)});dt.append(gl);A.append(dt);
+  const c=h("div","card");
+  if(it.k==="mc"){
+    c.append(h("div","q",q.q));if(q.im)c.append(fig(q.im));if(FACH==="z")c.append(h("div","mu small","Aufgabe antippen zum Vergrößern, dann unten die Nummer der Antwort wählen."));
+    const btns=q.o.map((t,k)=>{const b=h("button","opt"+(a.c===k?" sel":""));b.append(h("span","b",L[k]),h("span",0,t));b.onclick=()=>{a.c=a.c===k?-1:k;persist();showSim()};return b});
+    c.append(...btns);
+  }else{
+    c.append(h("div","meta",q.th),h("div","q",q.q));if(q.im)c.append(fig(q.im));
+    const out=h("div");out.style.cssText="display:flex;flex-direction:column;gap:10px";
+    const showA=()=>{const ul=h("ul","ans");q.a.forEach(t=>ul.append(h("li",0,t)));out.append(ul);if(q.w)out.append(wegBox(q.w))};
+    if(!a.r){const rv=h("button","pri stk","Antwort zeigen und bewerten");out.append(h("div","mu small","Nach dem Aufdecken ist die Aufgabe gesperrt."),rv);rv.onclick=()=>{a.r=1;persist();showSim()}}
+    else{showA();
+      if(a.f==null){const row=h("div","row stk");row.style.background="var(--sf)";const no=h("button","sec","Nicht gewusst"),mid=h("button","sec","Teilweise"),yes=h("button","pri","Gewusst");yes.style.marginTop="0";
+        [[no,0],[mid,.5],[yes,1]].forEach(([b,v])=>b.onclick=()=>{a.f=v;persist();showSim()});row.append(no,mid,yes);out.append(row)}
+      else out.append(h("div","fb "+(a.f===1?"ok":a.f===0?"no":""),"Deine Bewertung: "+(a.f===1?"Gewusst":a.f===0?"Nicht gewusst":"Teilweise")))}
+    c.append(out);
+  }
+  const nav=h("div","row");nav.style.cssText="gap:8px;margin-top:4px;flex-wrap:nowrap";
+  const pv=h("button","sec","Zurück");pv.disabled=Z.i===0;pv.style.flex="1";pv.onclick=()=>{Z.i--;persist();showSim()};
+  const nx=h("button","pri",Z.i+1<Z.items.length?(it.k==="mc"?(a.c>=0?"Weiter":"Überspringen"):(a.f!=null?"Weiter":"Überspringen")):"Zur Abgabe");nx.style.flex="1";nx.onclick=()=>{if(Z.i+1<Z.items.length){Z.i++;persist();showSim()}else askSubmit()};
+  nav.append(pv,nx);c.append(nav);
+  const sb=h("button","sec","Prüfung abgeben");sb.onclick=askSubmit;c.append(sb);
+  A.append(c);scrollTo(0,0);
+}
 const PK="pkx";
-function persist(){try{if(!Z||!Z.exam||Z.i>=Z.items.length){localStorage.removeItem(PK);return}localStorage.setItem(PK,JSON.stringify({F:FACH,i:Z.i,ok:Z.ok,bad:Z.bad,mode:Z.mode,mcN:Z.mcN,cdN:Z.cdN,dl:Z.deadline||0,pz:Z.paused?(Z.rem==null?-1:Z.rem):null,cx:cfg.ex,items:Z.items.map(x=>({k:x.k,id:x.q.id,wq:x.wq||0})),res:Z.res.map(r=>({k:r.k,id:r.q.id,f:r.f,ch:r.ch}))}))}catch(e){}}
+function persist(){try{if(!Z||!Z.exam||Z.i>=Z.items.length){localStorage.removeItem(PK);return}localStorage.setItem(PK,JSON.stringify({F:FACH,i:Z.i,ok:Z.ok,bad:Z.bad,mode:Z.mode,mcN:Z.mcN,cdN:Z.cdN,dl:Z.deadline||0,pz:Z.paused?(Z.rem==null?-1:Z.rem):null,cx:cfg.ex,sim:Z.sim?1:0,ans:Z.sim?Z.ans:null,items:Z.items.map(x=>({k:x.k,id:x.q.id,wq:x.wq||0})),res:Z.res.map(r=>({k:r.k,id:r.q.id,f:r.f,ch:r.ch}))}))}catch(e){}}
 function clearX(){try{localStorage.removeItem(PK)}catch(e){}}
 function savedX(){try{const r=localStorage.getItem(PK);return r?JSON.parse(r):null}catch(e){return null}}
-function resumeX(sv){const f=id=>D.mc.find(q=>q.id===id)||D.cards.find(q=>q.id===id);const it=sv.items.map(x=>({k:x.k,q:f(x.id),...(x.wq?{wq:1}:{})})),rs=sv.res.map(r=>({k:r.k,q:f(r.id),f:r.f,ch:r.ch}));if(it.some(x=>!x.q)||rs.some(x=>!x.q)){clearX();home();return}setF(sv.F);cfg.ex=sv.cx||cfg.ex;Z={items:it,i:sv.i,ok:sv.ok,bad:sv.bad,mode:sv.mode,mcN:sv.mcN,cdN:sv.cdN,exam:true,res:rs};if(sv.dl)Z.deadline=sv.dl;if(sv.pz!=null){Z.paused=true;Z.rem=sv.pz>=0?sv.pz:null}show();if(Z.paused)pauseX(true)}
+function resumeX(sv){const f=id=>D.mc.find(q=>q.id===id)||D.cards.find(q=>q.id===id);const it=sv.items.map(x=>({k:x.k,q:f(x.id),...(x.wq?{wq:1}:{})})),rs=sv.res.map(r=>({k:r.k,q:f(r.id),f:r.f,ch:r.ch}));if(it.some(x=>!x.q)||rs.some(x=>!x.q)){clearX();home();return}setF(sv.F);cfg.ex=sv.cx||cfg.ex;Z={items:it,i:sv.i,ok:sv.ok,bad:sv.bad,mode:sv.mode,mcN:sv.mcN,cdN:sv.cdN,exam:true,res:rs};if(sv.sim&&Array.isArray(sv.ans)&&sv.ans.length===it.length){Z.sim=true;Z.ans=sv.ans}if(sv.dl)Z.deadline=sv.dl;if(sv.pz!=null){Z.paused=true;Z.rem=sv.pz>=0?sv.pz:null}show();if(Z.paused)pauseX(true)}
 function next(){Z.i++;persist();Z.i<Z.items.length?show():fin()}
 function note(p){return p>=92?"1 (sehr gut)":p>=81?"2 (gut)":p>=67?"3 (befriedigend)":p>=50?"4 (ausreichend)":p>=30?"5 (mangelhaft)":"6 (ungenügend)"}
 function finExam(){
@@ -398,6 +432,7 @@ function finExam(){
 }
 function fin(){
   clearX();
+  if(Z.sim){submitSim();return}
   if(Z.exam){finExam();return}
   A.replaceChildren();const c=h("div","card");
   c.append(h("h2",0,`${Z.ok} von ${Z.items.length} richtig bzw. gewusst`));
